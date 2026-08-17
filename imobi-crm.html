@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ImobiCRM — Gestão Imobiliária</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+    :root{
+      --sidebar:    #1A2035;
+      --sidebar-hv: #252D47;
+      --sidebar-ac: #2D3758;
+      --green:      #22C55E;
+      --green-lt:   #DCFCE7;
+      --green-dk:   #16A34A;
+      --blue:       #3B82F6;
+      --blue-lt:    #EFF6FF;
+      --red:        #EF4444;
+      --red-lt:     #FEE2E2;
+      --amber:      #F59E0B;
+      --amber-lt:   #FFFBEB;
+      --purple:     #8B5CF6;
+      --purple-lt:  #F5F3FF;
+      --bg:         #F1F4F9;
+      --card:       #FFFFFF;
+      --text:       #0F172A;
+      --sub:        #64748B;
+      --border:     #E2E8F0;
+      --radius:     12px;
+      --sw:         240px;
+      --sh:         100vh;
+    }
+
+    body{
+      font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      display:flex;
+      min-height:100vh;
+      font-size:14px;
+    }
+
+    /* ══ SIDEBAR ══ */
+    .sidebar{
+      width:var(--sw);
+      min-height:100vh;
+      background:var(--sidebar);
+      display:flex;
+      flex-direction:column;
+      position:fixed;
+      top:0;left:0;
+      z-index:100;
+    }
+    .sb-logo{
+      padding:22px 20px 18px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .sb-logo-icon{
+      width:34px;height:34px;
+      background:var(--green);
+      border-radius:9px;
+      display:flex;align-items:center;justify-content:center;
+      flex-shrink:0;
+    }
+    .sb-logo-name{
+      font-size:18px;font-weight:800;
+      color:#fff;letter-spacing:-.3px;
+    }
+    .sb-logo-name em{color:var(--green);font-style:normal;}
+    .sb-nav{flex:1;padding:8px 0 16px;}
+    .sb-group{
+      padding:14px 20px 4px;
+      font-size:10px;font-weight:700;
+      letter-spacing:.9px;text-transform:uppercase;
+      color:rgba(255,255,255,.25);
+    }
+    .sb-item{
+      display:flex;align-items:center;gap:11px;
+      padding:10px 20px;
+      color:rgba(255,255,255,.55);
+      cursor:pointer;
+      border-radius:0;
+      font-size:13.5px;font-weight:500;
+      transition:all .15s;
+      position:relative;
+      margin:1px 0;
+      user-select:none;
+    }
+    .sb-item:hover{background:var(--sidebar-hv);color:rgba(255,255,255,.85);}
+    .sb-item.active{
+      background:var(--sidebar-ac);
+      color:#fff;
+    }
+    .sb-item.active::before{
+      content:'';
+      position:absolute;left:0;top:0;
+      width:3px;height:100%;
+      background:var(--green);
+      border-radius:0 2px 2px 0;
+    }
+    .sb-item svg{flex-shrink:0;opacity:.7;}
+    .sb-item.active svg{opacity:1;}
+
+    .sb-pro{
+      margin:12px 14px;
+      background:linear-gradient(135deg,#2D3758,#1A2035);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:var(--radius);
+      padding:16px;
+      text-align:center;
+    }
+    .sb-pro-crown{font-size:22px;margin-bottom:8px;}
+    .sb-pro h4{font-size:13px;font-weight:700;color:#fff;margin-bottom:4px;}
+    .sb-pro p{font-size:11px;color:rgba(255,255,255,.45);margin-bottom:12px;line-height:1.4;}
+    .sb-pro-btn{
+      display:block;width:100%;
+      background:var(--green);
+      color:#fff;font-weight:700;font-size:12px;
+      padding:8px;border-radius:8px;
+      border:none;cursor:pointer;
+      transition:background .15s;
+    }
+    .sb-pro-btn:hover{background:var(--green-dk);}
+
+    /* ══ MAIN ══ */
+    .main{
+      margin-left:var(--sw);
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      min-height:100vh;
+    }
+
+    /* ══ TOPBAR ══ */
+    .topbar{
+      background:var(--card);
+      border-bottom:1px solid var(--border);
+      padding:0 28px;
+      height:64px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      position:sticky;top:0;z-index:50;
+      gap:16px;
+    }
+    .topbar-greet{
+      flex:1;
+    }
+    .topbar-greet h1{font-size:16px;font-weight:700;color:var(--text);}
+    .topbar-greet p{font-size:12px;color:var(--sub);margin-top:1px;}
+    .topbar-search{
+      display:flex;align-items:center;gap:8px;
+      background:var(--bg);
+      border:1.5px solid var(--border);
+      border-radius:9px;
+      padding:8px 14px;
+      flex:1;max-width:300px;
+    }
+    .topbar-search input{
+      border:none;background:transparent;
+      font-size:13px;outline:none;color:var(--text);
+      width:100%;
+    }
+    .topbar-search svg{flex-shrink:0;color:var(--sub);}
+    .topbar-actions{display:flex;align-items:center;gap:10px;}
+    .topbar-icon-btn{
+      width:38px;height:38px;
+      background:var(--bg);
+      border:1.5px solid var(--border);
+      border-radius:9px;
+      display:flex;align-items:center;justify-content:center;
+      cursor:pointer;
+      position:relative;
+      transition:all .15s;
+    }
+    .topbar-icon-btn:hover{border-color:var(--green);background:#f0fdf4;}
+    .notif-dot{
+      position:absolute;top:6px;right:7px;
+      width:7px;height:7px;
+      background:var(--red);
+      border-radius:50%;
+      border:1.5px solid #fff;
+    }
+    .topbar-avatar{
+      width:38px;height:38px;
+      background:linear-gradient(135deg,#22C55E,#16A34A);
+      border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:800;font-size:13px;color:#fff;
+      cursor:pointer;
+      border:2px solid var(--green-lt);
+      overflow:hidden;
+    }
+    .topbar-user{display:flex;align-items:center;gap:8px;cursor:pointer;}
+    .topbar-user-info p{font-size:13px;font-weight:600;color:var(--text);}
+    .topbar-user-info span{font-size:11px;color:var(--sub);}
+
+    /* ══ CONTENT ══ */
+    .content{padding:24px 28px;flex:1;}
+    .section{display:none;}
+    .section.active{display:block;}
+
+    /* ══ KPI CARDS ══ */
+    .kpi-row{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:16px;
+      margin-bottom:22px;
+    }
+    .kpi{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:20px;
+      position:relative;
+    }
+    .kpi-label{font-size:12px;color:var(--sub);font-weight:500;margin-bottom:6px;}
+    .kpi-val{font-size:26px;font-weight:800;color:var(--text);letter-spacing:-.5px;}
+    .kpi-trend{
+      font-size:11.5px;font-weight:600;
+      display:flex;align-items:center;gap:3px;
+      margin-top:6px;
+    }
+    .kpi-trend.up{color:var(--green);}
+    .kpi-trend.dn{color:var(--red);}
+    .kpi-trend span{color:var(--sub);font-weight:400;}
+    .kpi-icon{
+      position:absolute;top:18px;right:18px;
+      width:36px;height:36px;border-radius:9px;
+      display:flex;align-items:center;justify-content:center;
+    }
+
+    /* ══ DASHBOARD GRID ══ */
+    .dash-main{
+      display:grid;
+      grid-template-columns:1.65fr 1fr;
+      gap:18px;
+      margin-bottom:20px;
+    }
+    .dash-bottom{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      overflow:hidden;
+    }
+    .card-header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:16px 20px;
+      border-bottom:1px solid var(--border);
+    }
+    .card-title{font-size:14px;font-weight:700;color:var(--text);}
+    .card-sub{font-size:11px;color:var(--sub);margin-top:2px;}
+    .card-action{
+      font-size:12px;font-weight:600;color:var(--green);
+      cursor:pointer;
+    }
+    .card-action:hover{color:var(--green-dk);}
+    .card-body{padding:20px;}
+
+    /* period selector */
+    .period-sel{
+      display:flex;align-items:center;gap:6px;
+      background:var(--bg);
+      border:1.5px solid var(--border);
+      border-radius:8px;
+      padding:4px 10px;
+      font-size:12px;color:var(--sub);
+      cursor:pointer;
+    }
+
+    /* ══ SALES OVERVIEW BIG NUMBER ══ */
+    .overview-num{
+      font-size:26px;font-weight:800;color:var(--text);
+      padding:0 20px 4px;
+    }
+    .overview-badge{
+      display:inline-flex;align-items:center;gap:3px;
+      font-size:11px;font-weight:600;color:var(--green);
+      background:var(--green-lt);
+      padding:2px 8px;border-radius:20px;
+      margin-left:8px;vertical-align:middle;
+    }
+
+    /* ══ PROPERTY TYPES DONUT ══ */
+    .donut-wrap{
+      position:relative;
+      display:flex;align-items:center;justify-content:center;
+      height:200px;
+    }
+    .donut-center{
+      position:absolute;
+      top:50%;left:50%;
+      transform:translate(-50%,-50%);
+      text-align:center;
+      pointer-events:none;
+    }
+    .donut-center-val{font-size:22px;font-weight:800;color:var(--text);}
+    .donut-center-lbl{font-size:10px;color:var(--sub);}
+    .donut-legend{
+      padding:0 20px 16px;
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .legend-item{
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .legend-left{display:flex;align-items:center;gap:8px;}
+    .legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+    .legend-name{font-size:12px;color:var(--sub);}
+    .legend-pct{font-size:12px;font-weight:700;color:var(--text);}
+
+    /* ══ RECENT LISTINGS ══ */
+    .listings-scroll{
+      display:flex;gap:14px;
+      overflow-x:auto;
+      padding:16px 20px;
+      scrollbar-width:none;
+    }
+    .listings-scroll::-webkit-scrollbar{display:none;}
+    .listing-card{
+      min-width:200px;max-width:200px;
+      border-radius:10px;
+      border:1px solid var(--border);
+      overflow:hidden;
+      cursor:pointer;
+      transition:box-shadow .15s;
+      flex-shrink:0;
+    }
+    .listing-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.1);}
+    .listing-img{
+      height:110px;
+      position:relative;
+      overflow:hidden;
+    }
+    .listing-img img{
+      width:100%;height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .listing-status{
+      position:absolute;top:8px;left:8px;
+      padding:2px 8px;border-radius:20px;
+      font-size:10px;font-weight:700;
+    }
+    .lst-disp{background:var(--green-lt);color:var(--green-dk);}
+    .lst-res {background:var(--amber-lt);color:#92400E;}
+    .lst-vnd {background:var(--red-lt);color:#991B1B;}
+    .listing-info{padding:11px 12px;}
+    .listing-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;}
+    .listing-loc{font-size:10px;color:var(--sub);margin-bottom:8px;}
+    .listing-specs{
+      display:flex;gap:8px;flex-wrap:wrap;
+      margin-bottom:8px;
+    }
+    .listing-spec{font-size:10px;color:var(--sub);display:flex;align-items:center;gap:2px;}
+    .listing-price{font-size:13px;font-weight:800;color:var(--text);}
+
+    /* ══ UPCOMING TASKS ══ */
+    .task-item{
+      display:flex;align-items:center;gap:12px;
+      padding:12px 20px;
+      border-bottom:1px solid var(--border);
+      transition:background .12s;
+      cursor:pointer;
+    }
+    .task-item:last-child{border-bottom:none;}
+    .task-item:hover{background:var(--bg);}
+    .task-icon{
+      width:34px;height:34px;
+      border-radius:9px;
+      display:flex;align-items:center;justify-content:center;
+      flex-shrink:0;
+    }
+    .task-info{flex:1;}
+    .task-name{font-size:13px;font-weight:600;color:var(--text);}
+    .task-time{font-size:11px;color:var(--sub);margin-top:1px;}
+    .task-action{
+      width:30px;height:30px;
+      border-radius:8px;
+      display:flex;align-items:center;justify-content:center;
+      border:1.5px solid var(--border);
+      cursor:pointer;
+      transition:all .12s;
+      flex-shrink:0;
+    }
+    .task-action:hover{border-color:var(--green);background:var(--green-lt);}
+
+    /* ══ PIPELINE ══ */
+    .pipe-topbar{
+      display:flex;align-items:center;justify-content:space-between;
+      margin-bottom:20px;gap:12px;
+    }
+    .pipe-stats{display:flex;gap:12px;}
+    .pipe-stat{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:10px 16px;
+      text-align:center;
+    }
+    .pipe-stat-val{font-size:17px;font-weight:800;}
+    .pipe-stat-lbl{font-size:10px;color:var(--sub);margin-top:1px;}
+    .kanban{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px;}
+    .kb-col{
+      min-width:220px;max-width:220px;
+      display:flex;flex-direction:column;
+    }
+    .kb-col-head{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:12px 4px 10px;
+    }
+    .kb-col-title{
+      display:flex;align-items:center;gap:7px;
+      font-size:12px;font-weight:700;color:var(--text);
+    }
+    .kb-dot{width:8px;height:8px;border-radius:50%;}
+    .kb-count{
+      background:var(--bg);
+      border:1px solid var(--border);
+      border-radius:20px;
+      font-size:11px;font-weight:600;
+      padding:1px 8px;color:var(--sub);
+    }
+    .kb-cards{
+      display:flex;flex-direction:column;gap:8px;
+      flex:1;
+    }
+    .kb-card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:13px;
+      cursor:pointer;
+      transition:box-shadow .15s,transform .15s;
+    }
+    .kb-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.09);transform:translateY(-1px);}
+    .kb-card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;}
+    .kb-card-name{font-size:13px;font-weight:700;}
+    .kb-card-tipo{font-size:11px;color:var(--sub);margin-bottom:10px;}
+    .kb-card-val{font-size:14px;font-weight:800;color:var(--text);}
+    .kb-card-foot{
+      display:flex;align-items:center;justify-content:space-between;
+      margin-top:10px;padding-top:10px;
+      border-top:1px solid var(--border);
+    }
+    .kb-tag{
+      font-size:10px;font-weight:600;
+      padding:2px 8px;border-radius:20px;
+      background:var(--bg);color:var(--sub);
+    }
+    .kb-days{font-size:10px;color:var(--sub);}
+    .kb-add{
+      display:flex;align-items:center;justify-content:center;gap:5px;
+      padding:8px;margin-top:6px;
+      border-radius:8px;
+      border:1.5px dashed var(--border);
+      font-size:11px;color:var(--sub);
+      cursor:pointer;transition:all .15s;
+    }
+    .kb-add:hover{border-color:var(--green);color:var(--green);background:#f0fdf4;}
+
+    /* ══ IMÓVEIS ══ */
+    .im-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;}
+    .filter-pills{display:flex;gap:6px;}
+    .pill{
+      padding:6px 14px;border-radius:20px;
+      font-size:12px;font-weight:600;
+      cursor:pointer;
+      border:1.5px solid var(--border);
+      background:var(--card);color:var(--sub);
+      transition:all .15s;
+    }
+    .pill.active{background:var(--text);color:#fff;border-color:var(--text);}
+    .pill:hover:not(.active){border-color:var(--green);color:var(--green);}
+
+    .im-grid{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:18px;
+    }
+    .im-card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      overflow:hidden;
+      cursor:pointer;
+      transition:box-shadow .15s,transform .15s;
+    }
+    .im-card:hover{box-shadow:0 8px 24px rgba(0,0,0,.1);transform:translateY(-2px);}
+    .im-img{
+      height:160px;
+      position:relative;
+      overflow:hidden;
+    }
+    .im-img img{
+      width:100%;height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .im-badge{
+      position:absolute;top:10px;left:10px;
+      padding:4px 10px;border-radius:20px;
+      font-size:10px;font-weight:700;
+    }
+    .im-body{padding:16px;}
+    .im-tipo{font-size:10px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+    .im-nome{font-size:14px;font-weight:700;margin-bottom:3px;}
+    .im-end{font-size:11px;color:var(--sub);margin-bottom:12px;}
+    .im-val{font-size:18px;font-weight:800;margin-bottom:12px;}
+    .im-specs{display:flex;gap:10px;flex-wrap:wrap;}
+    .im-spec{font-size:11px;color:var(--sub);display:flex;align-items:center;gap:3px;}
+    .im-foot{
+      display:flex;gap:8px;
+      padding:12px 16px;
+      border-top:1px solid var(--border);
+    }
+    .im-btn{
+      flex:1;padding:7px;border-radius:8px;
+      font-size:12px;font-weight:600;cursor:pointer;
+      border:1.5px solid var(--border);
+      background:transparent;color:var(--sub);
+      transition:all .15s;text-align:center;
+    }
+    .im-btn:hover{border-color:var(--green);color:var(--green);}
+    .im-btn.prim{background:var(--text);color:#fff;border-color:var(--text);}
+    .im-btn.prim:hover{background:#1e293b;}
+
+    /* ══ AGENDA ══ */
+    .ag-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+    .ag-week{display:flex;gap:8px;margin-bottom:22px;overflow-x:auto;}
+    .wday{
+      min-width:68px;
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:12px 8px;
+      text-align:center;cursor:pointer;
+      transition:all .15s;flex-shrink:0;
+    }
+    .wday:hover{border-color:var(--green);}
+    .wday.active{background:var(--text);border-color:var(--text);}
+    .wday.active .wdn,.wday.active .wdd{color:#fff;}
+    .wday.has .wdot{background:var(--green);}
+    .wday.active.has .wdot{background:var(--green);}
+    .wdn{font-size:10px;font-weight:600;color:var(--sub);text-transform:uppercase;}
+    .wdd{font-size:20px;font-weight:800;color:var(--text);margin:4px 0;}
+    .wdot{width:5px;height:5px;border-radius:50%;background:transparent;margin:0 auto;}
+
+    .vis-list{display:flex;flex-direction:column;gap:12px;}
+    .vis-card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      display:flex;overflow:hidden;
+      transition:box-shadow .15s;
+    }
+    .vis-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);}
+    .vis-time{
+      width:72px;min-width:72px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:16px 8px;
+      border-right:1px solid var(--border);
+      background:var(--bg);
+    }
+    .vis-h{font-size:16px;font-weight:800;color:var(--text);}
+    .vis-d{font-size:10px;color:var(--sub);margin-top:2px;}
+    .vis-body{flex:1;padding:14px 18px;}
+    .vis-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+    .vis-name{font-size:14px;font-weight:700;}
+    .vs-badge{
+      padding:3px 10px;border-radius:20px;
+      font-size:10px;font-weight:700;
+    }
+    .vsag{background:var(--blue-lt);color:#1D4ED8;}
+    .vsre{background:var(--green-lt);color:var(--green-dk);}
+    .vsca{background:var(--red-lt);color:#991B1B;}
+    .vis-imovel{font-size:12px;color:var(--sub);margin-bottom:8px;}
+    .vis-meta{display:flex;gap:14px;flex-wrap:wrap;}
+    .vis-meta-i{font-size:11px;color:var(--sub);display:flex;align-items:center;gap:3px;}
+    .vis-acts{
+      display:flex;flex-direction:column;justify-content:center;
+      gap:6px;padding:14px 14px 14px 0;
+    }
+    .vis-act{
+      padding:6px 12px;border-radius:7px;
+      font-size:11px;font-weight:600;cursor:pointer;
+      border:1.5px solid var(--border);
+      background:transparent;color:var(--sub);
+      transition:all .15s;white-space:nowrap;
+    }
+    .vis-act:hover{border-color:var(--green);color:var(--green);}
+    .vis-act.ok{background:var(--green-lt);color:var(--green-dk);border-color:#86EFAC;}
+
+    /* ══ BUTTONS ══ */
+    .btn{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:9px 16px;border-radius:9px;
+      font-size:13px;font-weight:600;cursor:pointer;
+      border:none;transition:all .15s;
+    }
+    .btn-green{background:var(--green);color:#fff;}
+    .btn-green:hover{background:var(--green-dk);}
+    .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+    .btn-outline:hover{border-color:var(--green);color:var(--green);}
+
+    /* ══ SEARCH BAR ══ */
+    .search-wrap{
+      display:flex;align-items:center;gap:8px;
+      background:var(--bg);border:1.5px solid var(--border);
+      border-radius:9px;padding:8px 12px;
+    }
+    .search-wrap input{border:none;background:transparent;font-size:13px;outline:none;color:var(--text);}
+
+    /* ══ MODAL ══ */
+    .modal-ov{
+      position:fixed;inset:0;
+      background:rgba(0,0,0,.4);
+      z-index:200;display:none;
+      align-items:center;justify-content:center;
+    }
+    .modal-ov.open{display:flex;}
+    .modal{
+      background:var(--card);
+      border-radius:16px;
+      width:480px;
+      max-height:85vh;
+      overflow-y:auto;
+      padding:28px;
+      position:relative;
+    }
+    .modal-x{
+      position:absolute;top:16px;right:18px;
+      cursor:pointer;color:var(--sub);font-size:18px;
+      background:var(--bg);border-radius:7px;
+      width:28px;height:28px;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .modal h2{font-size:18px;font-weight:800;margin-bottom:4px;}
+    .modal-sub{font-size:12px;color:var(--sub);margin-bottom:20px;}
+    .f-group{margin-bottom:14px;}
+    .f-label{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;display:block;}
+    .f-input{
+      width:100%;padding:9px 12px;
+      border:1.5px solid var(--border);
+      border-radius:8px;font-size:13px;
+      transition:border-color .15s;outline:none;
+      font-family:inherit;
+    }
+    .f-input:focus{border-color:var(--green);}
+    .f-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+    /* ══ TOAST ══ */
+    .toast{
+      position:fixed;bottom:22px;right:22px;
+      background:var(--text);color:#fff;
+      padding:11px 18px;border-radius:10px;
+      font-size:13px;font-weight:600;
+      box-shadow:0 8px 24px rgba(0,0,0,.2);
+      transform:translateY(70px);opacity:0;
+      transition:all .28s cubic-bezier(.34,1.56,.64,1);
+      z-index:300;
+      display:flex;align-items:center;gap:8px;
+    }
+    .toast.show{transform:translateY(0);opacity:1;}
+
+    /* ══ RESPONSIVIDADE ══ */
+    @media(max-width:1100px){
+      .kpi-row{grid-template-columns:repeat(2,1fr);}
+      .dash-main{grid-template-columns:1fr;}
+      .im-grid{grid-template-columns:repeat(2,1fr);}
+    }
+    @media(max-width:768px){
+      :root{--sw:0px;}
+      .sidebar{
+        width:100%;min-height:auto;
+        height:60px;top:auto;bottom:0;left:0;
+        flex-direction:row;
+        border-top:1px solid rgba(255,255,255,.1);
+      }
+      .sb-logo,.sb-pro,.sb-group{display:none;}
+      .sb-nav{
+        flex-direction:row;display:flex;
+        padding:0;width:100%;overflow-x:auto;
+      }
+      .sb-item{
+        flex-direction:column;gap:2px;
+        padding:6px 10px;font-size:9px;
+        flex:1;min-width:55px;
+        justify-content:center;align-items:center;
+        text-align:center;
+        border-left:none;border-top:3px solid transparent;
+      }
+      .sb-item.active{border-left:none;border-top-color:var(--green);}
+      .sb-item::before{display:none!important;}
+      .sb-item svg{width:19px;height:19px;}
+      .main{margin-left:0;padding-bottom:60px;}
+      .topbar{padding:0 14px;height:56px;}
+      .topbar-greet p,.topbar-search{display:none;}
+      .topbar-greet h1{font-size:15px;}
+      .content{padding:14px;}
+      .kpi-row{gap:10px;}
+      .dash-bottom{grid-template-columns:1fr;}
+      .im-topbar{flex-direction:column;align-items:flex-start;gap:10px;}
+      .im-grid{grid-template-columns:1fr;}
+      .pipe-topbar{flex-direction:column;align-items:flex-start;gap:10px;}
+      .ag-topbar{flex-direction:column;align-items:flex-start;gap:8px;}
+      .vis-card{flex-direction:column;}
+      .vis-time{
+        flex-direction:row;gap:8px;
+        border-right:none;border-bottom:1px solid var(--border);
+        padding:10px 14px;width:100%;justify-content:flex-start;
+      }
+      .vis-acts{flex-direction:row;padding:10px 14px;border-top:1px solid var(--border);}
+      .modal{width:94vw;padding:20px 16px;}
+      .f-row{grid-template-columns:1fr;}
+    }
+    @media(max-width:480px){
+      .kpi-row{grid-template-columns:1fr 1fr;}
+      .kpi-val{font-size:20px;}
+      .kpi-icon{display:none;}
+    }
+
+    /* ══ CONTATOS ══ */
+    .ct-table{width:100%;border-collapse:collapse;}
+    .ct-table th{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;padding:10px 16px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;}
+    .ct-table td{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;}
+    .ct-table tr:last-child td{border-bottom:none;}
+    .ct-table tbody tr{cursor:pointer;transition:background .12s;}
+    .ct-table tbody tr:hover td{background:var(--bg);}
+    .ct-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}
+    .ct-row-user{display:flex;align-items:center;gap:10px;}
+    .ct-tag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+
+    /* ══ RELATÓRIOS ══ */
+    .rpt-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-bottom:20px;}
+    .rpt-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+    .rank-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);}
+    .rank-item:last-child{border-bottom:none;}
+    .rank-num{font-size:13px;font-weight:800;color:var(--sub);width:18px;text-align:center;flex-shrink:0;}
+    .rank-info{flex:1;}
+    .rank-name{font-size:13px;font-weight:600;}
+    .rank-sub{font-size:11px;color:var(--sub);}
+    .rank-val{font-size:13px;font-weight:700;color:var(--green);}
+    .progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:4px;}
+    .progress-fill{height:100%;border-radius:3px;background:var(--green);}
+
+    /* ══ MARKETING ══ */
+    .mkt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:20px;}
+    .mkt-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+    .mkt-card-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+    .mkt-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+    .mkt-stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+    .mkt-stat:last-of-type{border-bottom:none;}
+    .mkt-stat-lbl{color:var(--sub);}
+    .mkt-stat-val{font-weight:700;}
+    .mkt-status{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-block;}
+
+    /* ══ CONFIGURAÇÕES ══ */
+    .cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+    .cfg-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#22C55E,#16A34A);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;margin-bottom:14px;overflow:hidden;flex-shrink:0;}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);gap:12px;}
+    .toggle-row:last-child{border-bottom:none;}
+    .toggle-info h4{font-size:13px;font-weight:600;}
+    .toggle-info p{font-size:11px;color:var(--sub);margin-top:1px;}
+    .toggle{width:40px;height:22px;background:var(--border);border-radius:11px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
+    .toggle.on{background:var(--green);}
+    .toggle::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+    .toggle.on::after{transform:translateX(18px);}
+    .int-card{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+    .int-card:last-child{border-bottom:none;}
+    .int-logo{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+    .int-info{flex:1;}
+    .int-name{font-size:13px;font-weight:600;}
+    .int-status-txt{font-size:11px;color:var(--sub);margin-top:1px;}
+
+    /* ══ DETALHE ══ */
+    .det-back{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);cursor:pointer;margin-bottom:18px;width:fit-content;padding:6px 0;}
+    .det-back:hover{color:var(--green);}
+    .det-layout{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:start;}
+    .det-gallery{display:grid;grid-template-rows:280px 120px;gap:10px;margin-bottom:18px;}
+    .det-main-img{border-radius:var(--radius);overflow:hidden;}
+    .det-main-img img{width:100%;height:100%;object-fit:cover;display:block;}
+    .det-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    .det-thumb{border-radius:10px;overflow:hidden;cursor:pointer;position:relative;}
+    .det-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s;}
+    .det-thumb:hover img{transform:scale(1.05);}
+    .det-thumb-more{position:absolute;inset:0;background:rgba(0,0,0,.52);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;}
+    .det-price{font-size:28px;font-weight:800;color:var(--text);line-height:1.1;}
+    .det-cond{font-size:12px;color:var(--sub);margin-top:3px;}
+    .det-specs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0;}
+    .det-spec-box{background:var(--bg);border-radius:10px;padding:12px 8px;text-align:center;}
+    .det-spec-val{font-size:15px;font-weight:800;color:var(--text);}
+    .det-spec-lbl{font-size:10px;color:var(--sub);margin-top:2px;}
+    .det-map{height:180px;background:linear-gradient(135deg,#e8f5e9,#c8e6c9);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;margin-top:18px;border:1px solid #a5d6a7;cursor:pointer;}
+    .det-map:hover{border-color:#66BB6A;}
+    .det-agent-av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#22C55E,#16A34A);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff;flex-shrink:0;overflow:hidden;}
+    .det-agent-name{font-size:14px;font-weight:700;}
+    .det-agent-role{font-size:11px;color:var(--sub);margin-top:2px;}
+    .det-tab-row{display:flex;gap:6px;margin-bottom:14px;}
+    .det-tab{padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--card);color:var(--sub);transition:all .15s;}
+    .det-tab.active{background:var(--text);color:#fff;border-color:var(--text);}
+    .det-similar{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .det-sim-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:box-shadow .15s;}
+    .det-sim-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.1);}
+    .det-sim-img{height:80px;overflow:hidden;}
+    .det-sim-img img{width:100%;height:100%;object-fit:cover;display:block;}
+    .det-sim-body{padding:8px 10px;}
+    .det-sim-name{font-size:11px;font-weight:700;margin-bottom:2px;}
+    .det-sim-price{font-size:11px;font-weight:800;color:var(--green);}
+
+    /* ══ RESPONSIVE — novas seções ══ */
+    @media(max-width:1100px){
+      .rpt-grid{grid-template-columns:1fr;}
+      .rpt-row{grid-template-columns:1fr;}
+      .mkt-grid{grid-template-columns:1fr 1fr;}
+      .cfg-grid{grid-template-columns:1fr;}
+      .det-layout{grid-template-columns:1fr;}
+      .det-gallery{grid-template-rows:220px 100px;}
+    }
+    @media(max-width:768px){
+      .mkt-grid{grid-template-columns:1fr;}
+      .ct-table th:nth-child(3),.ct-table td:nth-child(3),
+      .ct-table th:nth-child(5),.ct-table td:nth-child(5){display:none;}
+      .det-specs-grid{grid-template-columns:repeat(2,1fr);}
+      .det-gallery{grid-template-rows:180px 90px;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </div>
+    <span class="sb-logo-name">Imobi<em>CRM</em></span>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-group">Principal</div>
+    <div class="sb-item active" onclick="goTo('dashboard',this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="sb-item" onclick="goTo('pipeline',this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      Leads
+    </div>
+
+    <div class="sb-group">Gestão</div>
+    <div class="sb-item" onclick="goTo('imoveis',this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Imóveis
+    </div>
+    <div class="sb-item" onclick="goTo('agenda',this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Agenda
+    </div>
+    <div class="sb-item" onclick="goTo('contatos',this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      Contatos
+    </div>
+
+    <div class="sb-group">Análises</div>
+    <div class="sb-item" onclick="goTo('relatorios',this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Relatórios
+    </div>
+    <div class="sb-item" onclick="goTo('marketing',this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      Marketing
+    </div>
+    <div class="sb-item" onclick="goTo('configuracoes',this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 19.07a10 10 0 010-14.14"/><circle cx="12" cy="12" r="10"/></svg>
+      Configurações
+    </div>
+  </nav>
+
+  <div class="sb-pro">
+    <div class="sb-pro-crown">👑</div>
+    <h4>Upgrade para Pro</h4>
+    <p>Relatórios avançados, automações e suporte prioritário.</p>
+    <button class="sb-pro-btn" onclick="showToast('Abrindo planos...')">Fazer Upgrade</button>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-greet">
+      <h1 id="page-title">Bom dia, Rafael! 👋</h1>
+      <p>Vamos fechar mais negócios hoje.</p>
+    </div>
+    <div class="topbar-search">
+      <svg class="topbar-search" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--sub)"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Buscar imóvel, lead...">
+    </div>
+    <div class="topbar-actions">
+      <div class="topbar-icon-btn" onclick="showToast('3 notificações')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <div class="notif-dot"></div>
+      </div>
+      <div class="topbar-user">
+        <div class="topbar-avatar"><img src="assets/corretor.jpg" alt="Rafael Souza" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+        <div class="topbar-user-info">
+          <p>Rafael Souza</p>
+          <span>Corretor Sr.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <section id="dashboard" class="section active">
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-icon" style="background:var(--green-lt)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+          </div>
+          <div class="kpi-label">Total de Vendas (VGV)</div>
+          <div class="kpi-val">R$ 3,2M</div>
+          <div class="kpi-trend up">↑ 18,6% <span>vs ano passado</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon" style="background:var(--blue-lt)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <div class="kpi-label">Imóveis Ativos</div>
+          <div class="kpi-val">31</div>
+          <div class="kpi-trend up">↑ 12 <span>novos esta semana</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon" style="background:var(--amber-lt)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+          </div>
+          <div class="kpi-label">Novos Leads</div>
+          <div class="kpi-val">48</div>
+          <div class="kpi-trend up">↑ 23% <span>vs semana passada</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon" style="background:var(--purple-lt)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2.2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>
+          </div>
+          <div class="kpi-label">Negócios Fechados</div>
+          <div class="kpi-val">7</div>
+          <div class="kpi-trend up">↑ 8,3% <span>vs mês passado</span></div>
+        </div>
+      </div>
+
+      <div class="dash-main">
+        <!-- Sales Overview -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Visão Geral de Vendas</div>
+            </div>
+            <div class="period-sel">Este Ano ▾</div>
+          </div>
+          <div style="padding:14px 20px 4px">
+            <span style="font-size:22px;font-weight:800;color:var(--text)">R$ 3.200.000</span>
+            <span class="overview-badge">↑ +18,6%</span>
+          </div>
+          <div class="card-body" style="padding-top:8px">
+            <div style="position:relative;height:180px">
+              <canvas id="salesChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Property Types -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Tipos de Imóvel</div>
+              <div class="card-sub">Distribuição do portfólio</div>
+            </div>
+            <div class="period-sel">Este Ano ▾</div>
+          </div>
+          <div class="donut-wrap">
+            <canvas id="typesChart"></canvas>
+            <div class="donut-center">
+              <div class="donut-center-val">31</div>
+              <div class="donut-center-lbl">Total</div>
+            </div>
+          </div>
+          <div class="donut-legend">
+            <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:#3B82F6"></div><span class="legend-name">Apartamento</span></div><span class="legend-pct">48%</span></div>
+            <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:#22C55E"></div><span class="legend-name">Casa</span></div><span class="legend-pct">32%</span></div>
+            <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:#F59E0B"></div><span class="legend-name">Terreno</span></div><span class="legend-pct">15%</span></div>
+            <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:#E2E8F0"></div><span class="legend-name">Comercial</span></div><span class="legend-pct">5%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-bottom">
+        <!-- Recent Listings -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Listagens Recentes</div>
+            <span class="card-action" onclick="goTo('imoveis',document.querySelectorAll('.sb-item')[2])">Ver todos</span>
+          </div>
+          <div class="listings-scroll">
+            <!-- Card 1 -->
+            <div class="listing-card">
+              <div class="listing-img">
+                <img src="assets/apartamento1.jpg" alt="Res. Bosque Nobre">
+                <span class="listing-status lst-disp">Disponível</span>
+              </div>
+              <div class="listing-info">
+                <div class="listing-name">Res. Bosque Nobre</div>
+                <div class="listing-loc">📍 Jardim Europa, SP</div>
+                <div class="listing-specs">
+                  <span class="listing-spec">🛏 3</span>
+                  <span class="listing-spec">🚗 2</span>
+                  <span class="listing-spec">📐 98m²</span>
+                </div>
+                <div class="listing-price">R$ 650.000</div>
+              </div>
+            </div>
+            <!-- Card 2 -->
+            <div class="listing-card">
+              <div class="listing-img">
+                <img src="assets/apartamento2.jpg" alt="Studio Bela Vista">
+                <span class="listing-status lst-disp">Disponível</span>
+              </div>
+              <div class="listing-info">
+                <div class="listing-name">Studio Bela Vista</div>
+                <div class="listing-loc">📍 Bela Vista, SP</div>
+                <div class="listing-specs">
+                  <span class="listing-spec">🛏 1</span>
+                  <span class="listing-spec">🚗 1</span>
+                  <span class="listing-spec">📐 42m²</span>
+                </div>
+                <div class="listing-price">R$ 298.000</div>
+              </div>
+            </div>
+            <!-- Card 3 -->
+            <div class="listing-card">
+              <div class="listing-img">
+                <img src="assets/casa1.jpg" alt="Alphaville Residence">
+                <span class="listing-status lst-res">Reservado</span>
+              </div>
+              <div class="listing-info">
+                <div class="listing-name">Alphaville Res.</div>
+                <div class="listing-loc">📍 Alphaville, SP</div>
+                <div class="listing-specs">
+                  <span class="listing-spec">🛏 4</span>
+                  <span class="listing-spec">🚗 3</span>
+                  <span class="listing-spec">📐 280m²</span>
+                </div>
+                <div class="listing-price">R$ 1.200.000</div>
+              </div>
+            </div>
+            <!-- Card 4 -->
+            <div class="listing-card">
+              <div class="listing-img">
+                <img src="assets/apartamento3.jpg" alt="Cobertura Vista Mar">
+                <span class="listing-status lst-disp">Disponível</span>
+              </div>
+              <div class="listing-info">
+                <div class="listing-name">Cobertura Vista Mar</div>
+                <div class="listing-loc">📍 Guarujá, SP</div>
+                <div class="listing-specs">
+                  <span class="listing-spec">🛏 3</span>
+                  <span class="listing-spec">🚗 2</span>
+                  <span class="listing-spec">📐 145m²</span>
+                </div>
+                <div class="listing-price">R$ 920.000</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Tasks -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Tarefas do Dia</div>
+            <span class="card-action" onclick="goTo('agenda',document.querySelectorAll('.sb-item')[3])">Ver agenda</span>
+          </div>
+          <div class="task-item" onclick="showToast('Ligando para Ana Mello...')">
+            <div class="task-icon" style="background:var(--green-lt)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.1 13.1a19.79 19.79 0 01-3.07-8.67A2 2 0 012 2.18h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 9a16 16 0 006 6l1.18-1.18a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+            </div>
+            <div class="task-info">
+              <div class="task-name">Follow-up com Ana Mello</div>
+              <div class="task-time">Hoje, 10h00</div>
+            </div>
+            <div class="task-action" onclick="showToast('Tarefa concluída!')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+          <div class="task-item" onclick="showToast('Abrindo listagens...')">
+            <div class="task-icon" style="background:var(--blue-lt)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <div class="task-info">
+              <div class="task-name">Visita — Bosque Nobre</div>
+              <div class="task-time">Hoje, 14h00</div>
+            </div>
+            <div class="task-action" onclick="showToast('Tarefa concluída!')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+          <div class="task-item" onclick="showToast('Enviando proposta...')">
+            <div class="task-icon" style="background:var(--purple-lt)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </div>
+            <div class="task-info">
+              <div class="task-name">Enviar proposta para Lina</div>
+              <div class="task-time">Hoje, 18h00</div>
+            </div>
+            <div class="task-action" onclick="showToast('Tarefa concluída!')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+          <div class="task-item" onclick="showToast('Agenda de amanhã...')">
+            <div class="task-icon" style="background:var(--amber-lt)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+            </div>
+            <div class="task-info">
+              <div class="task-name">Ligar para investidor</div>
+              <div class="task-time">Amanhã, 14h00</div>
+            </div>
+            <div class="task-action" onclick="showToast('Tarefa concluída!')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+          <div class="task-item" onclick="showToast('Relatório de visita...')">
+            <div class="task-icon" style="background:var(--red-lt)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="task-info">
+              <div class="task-name">Relatório de visita — Carlos</div>
+              <div class="task-time">Amanhã, 16h00</div>
+            </div>
+            <div class="task-action" onclick="showToast('Tarefa concluída!')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PIPELINE ═══ -->
+    <section id="pipeline" class="section">
+      <div class="pipe-topbar">
+        <div class="pipe-stats">
+          <div class="pipe-stat"><div class="pipe-stat-val">48</div><div class="pipe-stat-lbl">Total Leads</div></div>
+          <div class="pipe-stat"><div class="pipe-stat-val" style="color:var(--green)">7</div><div class="pipe-stat-lbl">Fechamentos</div></div>
+          <div class="pipe-stat"><div class="pipe-stat-val" style="color:var(--amber)">R$ 3,2M</div><div class="pipe-stat-lbl">VGV</div></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <div class="search-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Buscar lead...">
+          </div>
+          <button class="btn btn-green" onclick="openModal()">+ Novo Lead</button>
+        </div>
+      </div>
+
+      <div class="kanban">
+        <!-- Novo Lead -->
+        <div class="kb-col">
+          <div class="kb-col-head">
+            <div class="kb-col-title"><div class="kb-dot" style="background:#6366F1"></div>Novo Lead</div>
+            <span class="kb-count">14</span>
+          </div>
+          <div class="kb-cards">
+            <div class="kb-card" onclick="showToast('Lead: Julia Ferreira')">
+              <div class="kb-card-head"><div class="kb-card-name">Julia Ferreira</div></div>
+              <div class="kb-card-tipo">Studio compacto</div>
+              <div class="kb-card-val">R$ 280.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Site</span><span class="kb-days">⏱ 1 dia</span></div>
+            </div>
+            <div class="kb-card" onclick="showToast('Lead: Beatriz Lima')">
+              <div class="kb-card-head"><div class="kb-card-name">Beatriz Lima</div></div>
+              <div class="kb-card-tipo">Apto 2 quartos</div>
+              <div class="kb-card-val">R$ 420.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Portal</span><span class="kb-days">⏱ 2 dias</span></div>
+            </div>
+            <div class="kb-card" onclick="showToast('Lead: Fábio Nogueira')">
+              <div class="kb-card-head"><div class="kb-card-name">Fábio Nogueira</div></div>
+              <div class="kb-card-tipo">Casa geminada</div>
+              <div class="kb-card-val">R$ 550.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Indicação</span><span class="kb-days">⏱ 3 dias</span></div>
+            </div>
+          </div>
+          <div class="kb-add" onclick="openModal()">+ Adicionar lead</div>
+        </div>
+
+        <!-- Em Contato -->
+        <div class="kb-col">
+          <div class="kb-col-head">
+            <div class="kb-col-title"><div class="kb-dot" style="background:#F59E0B"></div>Em Contato</div>
+            <span class="kb-count">11</span>
+          </div>
+          <div class="kb-cards">
+            <div class="kb-card" onclick="showToast('Lead: Roberto Pinto')">
+              <div class="kb-card-head"><div class="kb-card-name">Roberto Pinto</div></div>
+              <div class="kb-card-tipo">Terreno</div>
+              <div class="kb-card-val">R$ 450.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">WhatsApp</span><span class="kb-days">⏱ 5 dias</span></div>
+            </div>
+            <div class="kb-card" onclick="showToast('Lead: Camila Duarte')">
+              <div class="kb-card-head"><div class="kb-card-name">Camila Duarte</div></div>
+              <div class="kb-card-tipo">Apto 3 quartos</div>
+              <div class="kb-card-val">R$ 780.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Meta Ads</span><span class="kb-days">⏱ 4 dias</span></div>
+            </div>
+            <div class="kb-card" onclick="showToast('Lead: Thiago Mendes')">
+              <div class="kb-card-head"><div class="kb-card-name">Thiago Mendes</div></div>
+              <div class="kb-card-tipo">Sala comercial</div>
+              <div class="kb-card-val">R$ 1.100.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Indicação</span><span class="kb-days">⏱ 7 dias</span></div>
+            </div>
+          </div>
+          <div class="kb-add" onclick="openModal()">+ Adicionar lead</div>
+        </div>
+
+        <!-- Visita Agendada -->
+        <div class="kb-col">
+          <div class="kb-col-head">
+            <div class="kb-col-title"><div class="kb-dot" style="background:#3B82F6"></div>Visita Agendada</div>
+            <span class="kb-count">9</span>
+          </div>
+          <div class="kb-cards">
+            <div class="kb-card" onclick="showToast('Lead: Ana Mello')">
+              <div class="kb-card-head"><div class="kb-card-name">Ana Mello</div></div>
+              <div class="kb-card-tipo">Apto 3 quartos</div>
+              <div class="kb-card-val">R$ 650.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Site</span><span class="kb-days">📅 18/08</span></div>
+            </div>
+            <div class="kb-card" onclick="showToast('Lead: Mariana Costa')">
+              <div class="kb-card-head"><div class="kb-card-name">Mariana Costa</div></div>
+              <div class="kb-card-tipo">Studio</div>
+              <div class="kb-card-val">R$ 310.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Portal</span><span class="kb-days">📅 20/08</span></div>
+            </div>
+          </div>
+          <div class="kb-add" onclick="openModal()">+ Adicionar lead</div>
+        </div>
+
+        <!-- Proposta -->
+        <div class="kb-col">
+          <div class="kb-col-head">
+            <div class="kb-col-title"><div class="kb-dot" style="background:#8B5CF6"></div>Proposta Enviada</div>
+            <span class="kb-count">7</span>
+          </div>
+          <div class="kb-cards">
+            <div class="kb-card" onclick="showToast('Lead: Carlos Rocha')">
+              <div class="kb-card-head"><div class="kb-card-name">Carlos Rocha</div></div>
+              <div class="kb-card-tipo">Casa condomínio</div>
+              <div class="kb-card-val">R$ 1.200.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Indicação</span><span class="kb-days">⏱ 2 dias</span></div>
+            </div>
+            <div class="kb-card" onclick="showToast('Lead: Sandra Vieira')">
+              <div class="kb-card-head"><div class="kb-card-name">Sandra Vieira</div></div>
+              <div class="kb-card-tipo">Apto cobertura</div>
+              <div class="kb-card-val">R$ 920.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Site</span><span class="kb-days">⏱ 1 dia</span></div>
+            </div>
+          </div>
+          <div class="kb-add" onclick="openModal()">+ Adicionar lead</div>
+        </div>
+
+        <!-- Fechado -->
+        <div class="kb-col">
+          <div class="kb-col-head">
+            <div class="kb-col-title"><div class="kb-dot" style="background:#22C55E"></div>Fechado</div>
+            <span class="kb-count">7</span>
+          </div>
+          <div class="kb-cards">
+            <div class="kb-card" onclick="showToast('Lead: Marcos Carvalho')">
+              <div class="kb-card-head"><div class="kb-card-name">Marcos Carvalho</div></div>
+              <div class="kb-card-tipo">Apto 2 quartos</div>
+              <div class="kb-card-val">R$ 390.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Portal</span><span class="kb-days">✅ Ago/26</span></div>
+            </div>
+            <div class="kb-card" onclick="showToast('Lead: Patricia Alves')">
+              <div class="kb-card-head"><div class="kb-card-name">Patricia Alves</div></div>
+              <div class="kb-card-tipo">Casa geminada</div>
+              <div class="kb-card-val">R$ 540.000</div>
+              <div class="kb-card-foot"><span class="kb-tag">Indicação</span><span class="kb-days">✅ Ago/26</span></div>
+            </div>
+          </div>
+          <div class="kb-add" onclick="showToast('Lead fechado')">+ Adicionar lead</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ IMÓVEIS ═══ -->
+    <section id="imoveis" class="section">
+      <div class="im-topbar">
+        <div class="filter-pills">
+          <div class="pill active" onclick="filterIm('todos',this)">Todos (31)</div>
+          <div class="pill" onclick="filterIm('disponivel',this)">Disponíveis (24)</div>
+          <div class="pill" onclick="filterIm('reservado',this)">Reservados (4)</div>
+          <div class="pill" onclick="filterIm('vendido',this)">Vendidos (3)</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <div class="search-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Buscar imóvel...">
+          </div>
+          <button class="btn btn-green" onclick="showToast('Cadastro de imóvel')">+ Novo Imóvel</button>
+        </div>
+      </div>
+
+      <div class="im-grid" id="im-grid">
+        <div class="im-card" data-status="disponivel">
+          <div class="im-img">
+            <img src="assets/apartamento1.jpg" alt="Residencial Bosque Nobre">
+            <span class="im-badge lst-disp">Disponível</span>
+          </div>
+          <div class="im-body">
+            <div class="im-tipo">Apartamento</div>
+            <div class="im-nome">Residencial Bosque Nobre</div>
+            <div class="im-end">📍 Av. das Flores, 412 — Jardim Europa</div>
+            <div class="im-val">R$ 650.000</div>
+            <div class="im-specs"><span class="im-spec">🛏 3 quartos</span><span class="im-spec">🚗 2 vagas</span><span class="im-spec">📐 98 m²</span></div>
+          </div>
+          <div class="im-foot">
+            <div class="im-btn" onclick="showToast('Compartilhando...')">Compartilhar</div>
+            <div class="im-btn prim" onclick="verDetalhe()">Ver Detalhes</div>
+          </div>
+        </div>
+        <div class="im-card" data-status="disponivel">
+          <div class="im-img">
+            <img src="assets/apartamento2.jpg" alt="Studio Bela Vista">
+            <span class="im-badge lst-disp">Disponível</span>
+          </div>
+          <div class="im-body">
+            <div class="im-tipo">Studio</div>
+            <div class="im-nome">Studio Bela Vista</div>
+            <div class="im-end">📍 R. Consolação, 87 — Bela Vista</div>
+            <div class="im-val">R$ 298.000</div>
+            <div class="im-specs"><span class="im-spec">🛏 1 quarto</span><span class="im-spec">🚗 1 vaga</span><span class="im-spec">📐 42 m²</span></div>
+          </div>
+          <div class="im-foot">
+            <div class="im-btn" onclick="showToast('Compartilhando...')">Compartilhar</div>
+            <div class="im-btn prim" onclick="showToast('Detalhes')">Ver Detalhes</div>
+          </div>
+        </div>
+        <div class="im-card" data-status="reservado">
+          <div class="im-img">
+            <img src="assets/casa1.jpg" alt="Alphaville Residence">
+            <span class="im-badge lst-res">Reservado</span>
+          </div>
+          <div class="im-body">
+            <div class="im-tipo">Casa em Condomínio</div>
+            <div class="im-nome">Alphaville Residence</div>
+            <div class="im-end">📍 Alameda dos Ipês, 55 — Alphaville</div>
+            <div class="im-val">R$ 1.200.000</div>
+            <div class="im-specs"><span class="im-spec">🛏 4 quartos</span><span class="im-spec">🚗 3 vagas</span><span class="im-spec">📐 280 m²</span></div>
+          </div>
+          <div class="im-foot">
+            <div class="im-btn" onclick="showToast('Compartilhando...')">Compartilhar</div>
+            <div class="im-btn prim" onclick="showToast('Detalhes')">Ver Detalhes</div>
+          </div>
+        </div>
+        <div class="im-card" data-status="disponivel">
+          <div class="im-img">
+            <img src="assets/terreno1.jpg" alt="Terreno Condomínio Solar">
+            <span class="im-badge lst-disp">Disponível</span>
+          </div>
+          <div class="im-body">
+            <div class="im-tipo">Terreno</div>
+            <div class="im-nome">Terreno Condomínio Solar</div>
+            <div class="im-end">📍 Rua dos Pinheiros, s/n — Granja Viana</div>
+            <div class="im-val">R$ 450.000</div>
+            <div class="im-specs"><span class="im-spec">📐 600 m²</span><span class="im-spec">🏡 Plano</span><span class="im-spec">🌳 Cond.</span></div>
+          </div>
+          <div class="im-foot">
+            <div class="im-btn" onclick="showToast('Compartilhando...')">Compartilhar</div>
+            <div class="im-btn prim" onclick="showToast('Detalhes')">Ver Detalhes</div>
+          </div>
+        </div>
+        <div class="im-card" data-status="vendido">
+          <div class="im-img">
+            <img src="assets/apartamento3.jpg" alt="Edifício Panorama">
+            <span class="im-badge lst-vnd">Vendido</span>
+          </div>
+          <div class="im-body">
+            <div class="im-tipo">Apartamento</div>
+            <div class="im-nome">Edifício Panorama</div>
+            <div class="im-end">📍 Av. Paulista, 2.400 — Bela Vista</div>
+            <div class="im-val">R$ 390.000</div>
+            <div class="im-specs"><span class="im-spec">🛏 2 quartos</span><span class="im-spec">🚗 1 vaga</span><span class="im-spec">📐 68 m²</span></div>
+          </div>
+          <div class="im-foot">
+            <div class="im-btn" onclick="showToast('Histórico')">Histórico</div>
+            <div class="im-btn prim" onclick="showToast('Detalhes')">Ver Detalhes</div>
+          </div>
+        </div>
+        <div class="im-card" data-status="disponivel">
+          <div class="im-img">
+            <img src="assets/casa2.jpg" alt="Cobertura Vista Mar">
+            <span class="im-badge lst-disp">Disponível</span>
+          </div>
+          <div class="im-body">
+            <div class="im-tipo">Cobertura</div>
+            <div class="im-nome">Cobertura Vista Mar</div>
+            <div class="im-end">📍 R. Boa Vista, 320 — Guarujá</div>
+            <div class="im-val">R$ 920.000</div>
+            <div class="im-specs"><span class="im-spec">🛏 3 quartos</span><span class="im-spec">🚗 2 vagas</span><span class="im-spec">📐 145 m²</span></div>
+          </div>
+          <div class="im-foot">
+            <div class="im-btn" onclick="showToast('Compartilhando...')">Compartilhar</div>
+            <div class="im-btn prim" onclick="showToast('Detalhes')">Ver Detalhes</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ AGENDA ═══ -->
+    <section id="agenda" class="section">
+      <div class="ag-topbar">
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="btn btn-outline" onclick="showToast('Mês anterior')">‹</button>
+          <span style="font-size:15px;font-weight:700">Agosto 2026</span>
+          <button class="btn btn-outline" onclick="showToast('Próximo mês')">›</button>
+        </div>
+        <button class="btn btn-green" onclick="showToast('Nova visita agendada')">+ Nova Visita</button>
+      </div>
+
+      <div class="ag-week">
+        <div class="wday"><div class="wdn">Seg</div><div class="wdd">11</div><div class="wdot"></div></div>
+        <div class="wday"><div class="wdn">Ter</div><div class="wdd">12</div><div class="wdot"></div></div>
+        <div class="wday"><div class="wdn">Qua</div><div class="wdd">13</div><div class="wdot"></div></div>
+        <div class="wday has"><div class="wdn">Qui</div><div class="wdd">14</div><div class="wdot"></div></div>
+        <div class="wday has"><div class="wdn">Sex</div><div class="wdd">15</div><div class="wdot"></div></div>
+        <div class="wday"><div class="wdn">Sáb</div><div class="wdd">16</div><div class="wdot"></div></div>
+        <div class="wday active has"><div class="wdn">Dom</div><div class="wdd">17</div><div class="wdot"></div></div>
+        <div class="wday has"><div class="wdn">Seg</div><div class="wdd">18</div><div class="wdot"></div></div>
+        <div class="wday has"><div class="wdn">Ter</div><div class="wdd">19</div><div class="wdot"></div></div>
+        <div class="wday has"><div class="wdn">Qua</div><div class="wdd">20</div><div class="wdot"></div></div>
+        <div class="wday has"><div class="wdn">Qui</div><div class="wdd">21</div><div class="wdot"></div></div>
+        <div class="wday has"><div class="wdn">Sex</div><div class="wdd">22</div><div class="wdot"></div></div>
+        <div class="wday"><div class="wdn">Sáb</div><div class="wdd">23</div><div class="wdot"></div></div>
+        <div class="wday"><div class="wdn">Dom</div><div class="wdd">24</div><div class="wdot"></div></div>
+      </div>
+
+      <div class="vis-list">
+        <div class="vis-card">
+          <div class="vis-time"><div class="vis-h">10h</div><div class="vis-d">Seg 18/08</div></div>
+          <div class="vis-body">
+            <div class="vis-head"><div class="vis-name">Ana Mello</div><span class="vs-badge vsag">Agendada</span></div>
+            <div class="vis-imovel">🏢 Residencial Bosque Nobre — Jardim Europa</div>
+            <div class="vis-meta"><span class="vis-meta-i">👤 Rafael Souza</span><span class="vis-meta-i">📞 (11) 9 8765-4321</span><span class="vis-meta-i">💰 R$ 650k</span><span class="vis-meta-i">🏷 Site</span></div>
+          </div>
+          <div class="vis-acts"><button class="vis-act ok" onclick="showToast('Visita confirmada!')">✓ Confirmar</button><button class="vis-act" onclick="showToast('Ligando...')">📞 Ligar</button></div>
+        </div>
+        <div class="vis-card">
+          <div class="vis-time"><div class="vis-h">14h</div><div class="vis-d">Ter 19/08</div></div>
+          <div class="vis-body">
+            <div class="vis-head"><div class="vis-name">Carlos Rocha</div><span class="vs-badge vsag">Agendada</span></div>
+            <div class="vis-imovel">🏡 Alphaville Residence — Alphaville</div>
+            <div class="vis-meta"><span class="vis-meta-i">👤 Rafael Souza</span><span class="vis-meta-i">📞 (11) 9 9876-5432</span><span class="vis-meta-i">💰 R$ 1,2M</span><span class="vis-meta-i">🏷 Indicação</span></div>
+          </div>
+          <div class="vis-acts"><button class="vis-act ok" onclick="showToast('Visita confirmada!')">✓ Confirmar</button><button class="vis-act" onclick="showToast('Ligando...')">📞 Ligar</button></div>
+        </div>
+        <div class="vis-card">
+          <div class="vis-time"><div class="vis-h">09h</div><div class="vis-d">Qua 20/08</div></div>
+          <div class="vis-body">
+            <div class="vis-head"><div class="vis-name">Mariana Costa</div><span class="vs-badge vsag">Agendada</span></div>
+            <div class="vis-imovel">🏙 Studio Vila Nova — Vila Nova Conceição</div>
+            <div class="vis-meta"><span class="vis-meta-i">👤 Rafael Souza</span><span class="vis-meta-i">📞 (11) 9 7654-3210</span><span class="vis-meta-i">💰 R$ 310k</span><span class="vis-meta-i">🏷 Portal</span></div>
+          </div>
+          <div class="vis-acts"><button class="vis-act ok" onclick="showToast('Visita confirmada!')">✓ Confirmar</button><button class="vis-act" onclick="showToast('Ligando...')">📞 Ligar</button></div>
+        </div>
+        <div class="vis-card">
+          <div class="vis-time"><div class="vis-h">11h</div><div class="vis-d">Qui 14/08</div></div>
+          <div class="vis-body">
+            <div class="vis-head"><div class="vis-name">Roberto Pinto</div><span class="vs-badge vsre">Realizada</span></div>
+            <div class="vis-imovel">🌿 Terreno Condomínio Solar — Granja Viana</div>
+            <div class="vis-meta"><span class="vis-meta-i">👤 Rafael Souza</span><span class="vis-meta-i">📞 (11) 9 6543-2109</span><span class="vis-meta-i">💰 R$ 450k</span><span class="vis-meta-i">🏷 WhatsApp</span></div>
+          </div>
+          <div class="vis-acts"><button class="vis-act" onclick="showToast('Relatório de visita')">📋 Relatório</button><button class="vis-act" onclick="showToast('Follow-up enviado!')">📩 Follow-up</button></div>
+        </div>
+        <div class="vis-card">
+          <div class="vis-time"><div class="vis-h">15h</div><div class="vis-d">Sex 15/08</div></div>
+          <div class="vis-body">
+            <div class="vis-head"><div class="vis-name">Camila Duarte</div><span class="vs-badge vsca">Cancelada</span></div>
+            <div class="vis-imovel">🏢 Cobertura Vista Mar — Guarujá</div>
+            <div class="vis-meta"><span class="vis-meta-i">👤 Rafael Souza</span><span class="vis-meta-i">📞 (11) 9 5432-1098</span><span class="vis-meta-i">💰 R$ 780k</span><span class="vis-meta-i">🏷 Meta Ads</span></div>
+          </div>
+          <div class="vis-acts"><button class="vis-act" onclick="showToast('Reagendando...')">🔄 Reagendar</button><button class="vis-act" onclick="showToast('Contatando...')">📞 Contatar</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ CONTATOS ═══ -->
+    <section id="contatos" class="section">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap">
+        <div class="filter-pills">
+          <div class="pill active" onclick="pillFilter(this)">Todos (86)</div>
+          <div class="pill" onclick="pillFilter(this)">Clientes (42)</div>
+          <div class="pill" onclick="pillFilter(this)">Leads (31)</div>
+          <div class="pill" onclick="pillFilter(this)">Parceiros (13)</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <div class="search-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Buscar contato...">
+          </div>
+          <button class="btn btn-green" onclick="showToast('Novo contato')">+ Novo Contato</button>
+        </div>
+      </div>
+      <div class="card" style="overflow:auto">
+        <table class="ct-table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Contato</th>
+              <th>Tipo</th>
+              <th>Interesse</th>
+              <th>Último Contato</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="showToast('Ana Mello — detalhes')">
+              <td><div class="ct-row-user"><div class="ct-avatar" style="background:#EFF6FF;color:#3B82F6">AM</div><div><div style="font-weight:600">Ana Mello</div><div style="font-size:11px;color:var(--sub)">ana.mello@email.com</div></div></div></td>
+              <td style="white-space:nowrap">(11) 9 8765-4321</td>
+              <td><span class="ct-tag" style="background:var(--blue-lt);color:#1D4ED8">Lead</span></td>
+              <td>Apto 3 qts · R$ 650k</td>
+              <td>Hoje</td>
+              <td><span class="ct-tag" style="background:var(--blue-lt);color:#1D4ED8">Visita Agendada</span></td>
+              <td><button class="vis-act" onclick="event.stopPropagation();showToast('Ligando para Ana...')">📞</button></td>
+            </tr>
+            <tr onclick="showToast('Carlos Rocha — detalhes')">
+              <td><div class="ct-row-user"><div class="ct-avatar" style="background:#F5F3FF;color:#8B5CF6">CR</div><div><div style="font-weight:600">Carlos Rocha</div><div style="font-size:11px;color:var(--sub)">carlos.r@email.com</div></div></div></td>
+              <td style="white-space:nowrap">(11) 9 9876-5432</td>
+              <td><span class="ct-tag" style="background:var(--blue-lt);color:#1D4ED8">Lead</span></td>
+              <td>Casa cond. · R$ 1,2M</td>
+              <td>Ontem</td>
+              <td><span class="ct-tag" style="background:var(--purple-lt);color:#6D28D9">Proposta Enviada</span></td>
+              <td><button class="vis-act" onclick="event.stopPropagation();showToast('Ligando para Carlos...')">📞</button></td>
+            </tr>
+            <tr onclick="showToast('Marcos Carvalho — detalhes')">
+              <td><div class="ct-row-user"><div class="ct-avatar" style="background:var(--green-lt);color:var(--green-dk)">MC</div><div><div style="font-weight:600">Marcos Carvalho</div><div style="font-size:11px;color:var(--sub)">marcos.c@email.com</div></div></div></td>
+              <td style="white-space:nowrap">(11) 9 7654-3210</td>
+              <td><span class="ct-tag" style="background:var(--green-lt);color:var(--green-dk)">Cliente</span></td>
+              <td>Apto 2 qts · R$ 390k</td>
+              <td>12/08</td>
+              <td><span class="ct-tag" style="background:var(--green-lt);color:var(--green-dk)">Fechado ✓</span></td>
+              <td><button class="vis-act" onclick="event.stopPropagation();showToast('Ligando para Marcos...')">📞</button></td>
+            </tr>
+            <tr onclick="showToast('Patricia Alves — detalhes')">
+              <td><div class="ct-row-user"><div class="ct-avatar" style="background:var(--amber-lt);color:#92400E">PA</div><div><div style="font-weight:600">Patricia Alves</div><div style="font-size:11px;color:var(--sub)">patricia.a@email.com</div></div></div></td>
+              <td style="white-space:nowrap">(11) 9 6543-2109</td>
+              <td><span class="ct-tag" style="background:var(--green-lt);color:var(--green-dk)">Cliente</span></td>
+              <td>Casa geminada · R$ 540k</td>
+              <td>10/08</td>
+              <td><span class="ct-tag" style="background:var(--green-lt);color:var(--green-dk)">Fechado ✓</span></td>
+              <td><button class="vis-act" onclick="event.stopPropagation();showToast('Ligando para Patricia...')">📞</button></td>
+            </tr>
+            <tr onclick="showToast('Roberto Pinto — detalhes')">
+              <td><div class="ct-row-user"><div class="ct-avatar" style="background:var(--red-lt);color:#991B1B">RP</div><div><div style="font-weight:600">Roberto Pinto</div><div style="font-size:11px;color:var(--sub)">roberto.p@email.com</div></div></div></td>
+              <td style="white-space:nowrap">(11) 9 5555-1234</td>
+              <td><span class="ct-tag" style="background:var(--blue-lt);color:#1D4ED8">Lead</span></td>
+              <td>Terreno · R$ 450k</td>
+              <td>15/08</td>
+              <td><span class="ct-tag" style="background:var(--amber-lt);color:#92400E">Em Contato</span></td>
+              <td><button class="vis-act" onclick="event.stopPropagation();showToast('Ligando para Roberto...')">📞</button></td>
+            </tr>
+            <tr onclick="showToast('Camila Duarte — detalhes')">
+              <td><div class="ct-row-user"><div class="ct-avatar" style="background:var(--purple-lt);color:#6D28D9">CD</div><div><div style="font-weight:600">Camila Duarte</div><div style="font-size:11px;color:var(--sub)">camila.d@email.com</div></div></div></td>
+              <td style="white-space:nowrap">(11) 9 5432-1098</td>
+              <td><span class="ct-tag" style="background:var(--blue-lt);color:#1D4ED8">Lead</span></td>
+              <td>Apto 3 qts · R$ 780k</td>
+              <td>15/08</td>
+              <td><span class="ct-tag" style="background:var(--red-lt);color:#991B1B">Cancelada</span></td>
+              <td><button class="vis-act" onclick="event.stopPropagation();showToast('Ligando para Camila...')">📞</button></td>
+            </tr>
+            <tr onclick="showToast('Mariana Costa — detalhes')">
+              <td><div class="ct-row-user"><div class="ct-avatar" style="background:#EFF6FF;color:#3B82F6">MC</div><div><div style="font-weight:600">Mariana Costa</div><div style="font-size:11px;color:var(--sub)">mariana.c@email.com</div></div></div></td>
+              <td style="white-space:nowrap">(11) 9 7654-3210</td>
+              <td><span class="ct-tag" style="background:var(--blue-lt);color:#1D4ED8">Lead</span></td>
+              <td>Studio · R$ 310k</td>
+              <td>Hoje</td>
+              <td><span class="ct-tag" style="background:var(--blue-lt);color:#1D4ED8">Visita Agendada</span></td>
+              <td><button class="vis-act" onclick="event.stopPropagation();showToast('Ligando para Mariana...')">📞</button></td>
+            </tr>
+            <tr onclick="showToast('Sandra Vieira — detalhes')">
+              <td><div class="ct-row-user"><div class="ct-avatar" style="background:var(--amber-lt);color:#92400E">SV</div><div><div style="font-weight:600">Sandra Vieira</div><div style="font-size:11px;color:var(--sub)">sandra.v@email.com</div></div></div></td>
+              <td style="white-space:nowrap">(11) 9 4321-0987</td>
+              <td><span class="ct-tag" style="background:var(--blue-lt);color:#1D4ED8">Lead</span></td>
+              <td>Cobertura · R$ 920k</td>
+              <td>16/08</td>
+              <td><span class="ct-tag" style="background:var(--purple-lt);color:#6D28D9">Proposta Enviada</span></td>
+              <td><button class="vis-act" onclick="event.stopPropagation();showToast('Ligando para Sandra...')">📞</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══ RELATÓRIOS ═══ -->
+    <section id="relatorios" class="section">
+      <div class="kpi-row" style="margin-bottom:22px">
+        <div class="kpi">
+          <div class="kpi-icon" style="background:var(--green-lt)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+          <div class="kpi-label">Taxa de Conversão</div>
+          <div class="kpi-val">14,6%</div>
+          <div class="kpi-trend up">↑ 2,1% <span>vs mês passado</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon" style="background:var(--blue-lt)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div>
+          <div class="kpi-label">Ticket Médio</div>
+          <div class="kpi-val">R$ 457k</div>
+          <div class="kpi-trend up">↑ 5,3% <span>vs mês passado</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon" style="background:var(--amber-lt)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2"><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg></div>
+          <div class="kpi-label">Comissões (Ago)</div>
+          <div class="kpi-val">R$ 96k</div>
+          <div class="kpi-trend up">↑ 12% <span>vs julho</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-icon" style="background:var(--purple-lt)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div class="kpi-label">Tempo Médio de Venda</div>
+          <div class="kpi-val">38 dias</div>
+          <div class="kpi-trend up">↓ 5 dias <span>vs trimestre</span></div>
+        </div>
+      </div>
+
+      <div class="rpt-grid">
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Desempenho Mensal (VGV)</div><div class="card-sub">Jan – Ago 2026</div></div>
+            <div class="period-sel">2026 ▾</div>
+          </div>
+          <div class="card-body">
+            <div style="position:relative;height:220px">
+              <canvas id="relBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Funil de Conversão</div></div>
+          <div class="card-body">
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px">
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--sub)">Leads Recebidos</span><span style="font-weight:700">48</span></div><div class="progress-bar"><div class="progress-fill" style="width:100%;background:#6366F1"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--sub)">Em Contato</span><span style="font-weight:700">34</span></div><div class="progress-bar"><div class="progress-fill" style="width:71%;background:#F59E0B"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--sub)">Visita Realizada</span><span style="font-weight:700">22</span></div><div class="progress-bar"><div class="progress-fill" style="width:46%;background:#3B82F6"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--sub)">Proposta Enviada</span><span style="font-weight:700">12</span></div><div class="progress-bar"><div class="progress-fill" style="width:25%;background:#8B5CF6"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--sub)">Negócio Fechado</span><span style="font-weight:700">7</span></div><div class="progress-bar"><div class="progress-fill" style="width:15%"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rpt-row">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Top Imóveis por Interesse</div></div>
+          <div class="rank-item"><div class="rank-num" style="color:var(--amber)">#1</div><div class="rank-info"><div class="rank-name">Residencial Bosque Nobre</div><div class="rank-sub">3 contatos ativos</div></div><div class="rank-val">R$ 650k</div></div>
+          <div class="rank-item"><div class="rank-num">#2</div><div class="rank-info"><div class="rank-name">Alphaville Residence</div><div class="rank-sub">2 contatos ativos</div></div><div class="rank-val">R$ 1,2M</div></div>
+          <div class="rank-item"><div class="rank-num">#3</div><div class="rank-info"><div class="rank-name">Cobertura Vista Mar</div><div class="rank-sub">2 contatos ativos</div></div><div class="rank-val">R$ 920k</div></div>
+          <div class="rank-item"><div class="rank-num">#4</div><div class="rank-info"><div class="rank-name">Studio Bela Vista</div><div class="rank-sub">1 contato ativo</div></div><div class="rank-val">R$ 298k</div></div>
+          <div class="rank-item"><div class="rank-num">#5</div><div class="rank-info"><div class="rank-name">Terreno Cond. Solar</div><div class="rank-sub">1 contato ativo</div></div><div class="rank-val">R$ 450k</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Ranking de Corretores</div><span class="card-sub" style="font-size:11px;color:var(--sub)">Ago 2026</span></div>
+          <div class="rank-item"><div class="rank-num" style="color:var(--amber)">#1</div><div class="rank-info"><div class="rank-name">Rafael Souza</div><div class="rank-sub">7 fechamentos · R$ 3,2M VGV</div></div><div class="rank-val">R$ 192k</div></div>
+          <div class="rank-item"><div class="rank-num">#2</div><div class="rank-info"><div class="rank-name">Mariana Lima</div><div class="rank-sub">4 fechamentos · R$ 1,8M VGV</div></div><div class="rank-val">R$ 108k</div></div>
+          <div class="rank-item"><div class="rank-num">#3</div><div class="rank-info"><div class="rank-name">Fábio Costa</div><div class="rank-sub">3 fechamentos · R$ 960k VGV</div></div><div class="rank-val">R$ 57,6k</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ MARKETING ═══ -->
+    <section id="marketing" class="section">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2 style="font-size:16px;font-weight:700">Campanhas Ativas</h2>
+          <p style="font-size:12px;color:var(--sub);margin-top:2px">Agosto 2026 · 3 campanhas · 74 leads gerados</p>
+        </div>
+        <button class="btn btn-green" onclick="showToast('Nova campanha')">+ Nova Campanha</button>
+      </div>
+
+      <div class="mkt-grid">
+        <div class="mkt-card">
+          <div class="mkt-card-header">
+            <div class="mkt-icon" style="background:#EFF6FF">📱</div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:700">Meta Ads — Agosto</div>
+              <span class="mkt-status" style="background:var(--green-lt);color:var(--green-dk)">● Ativa</span>
+            </div>
+          </div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Alcance</span><span class="mkt-stat-val">42.800</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Cliques</span><span class="mkt-stat-val">1.247</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Leads Gerados</span><span class="mkt-stat-val" style="color:var(--green)">38</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Investimento</span><span class="mkt-stat-val">R$ 1.800</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">CPL</span><span class="mkt-stat-val">R$ 47,37</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">CTR</span><span class="mkt-stat-val">2,91%</span></div>
+          <button class="btn btn-outline" style="width:100%;margin-top:14px;justify-content:center" onclick="showToast('Abrindo Meta Ads...')">Ver no Painel</button>
+        </div>
+        <div class="mkt-card">
+          <div class="mkt-card-header">
+            <div class="mkt-icon" style="background:#FEF9C3">🔍</div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:700">Google Ads — Busca</div>
+              <span class="mkt-status" style="background:var(--green-lt);color:var(--green-dk)">● Ativa</span>
+            </div>
+          </div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Impressões</span><span class="mkt-stat-val">18.430</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Cliques</span><span class="mkt-stat-val">612</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Leads Gerados</span><span class="mkt-stat-val" style="color:var(--green)">22</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Investimento</span><span class="mkt-stat-val">R$ 1.200</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">CPL</span><span class="mkt-stat-val">R$ 54,55</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">CTR</span><span class="mkt-stat-val">3,32%</span></div>
+          <button class="btn btn-outline" style="width:100%;margin-top:14px;justify-content:center" onclick="showToast('Abrindo Google Ads...')">Ver no Painel</button>
+        </div>
+        <div class="mkt-card">
+          <div class="mkt-card-header">
+            <div class="mkt-icon" style="background:#DCFCE7">💬</div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:700">WhatsApp Ativo</div>
+              <span class="mkt-status" style="background:var(--amber-lt);color:#92400E">● Pausada</span>
+            </div>
+          </div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Disparos</span><span class="mkt-stat-val">350</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Respostas</span><span class="mkt-stat-val">127</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Leads Gerados</span><span class="mkt-stat-val" style="color:var(--green)">14</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Investimento</span><span class="mkt-stat-val">R$ 340</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">CPL</span><span class="mkt-stat-val">R$ 24,29</span></div>
+          <div class="mkt-stat"><span class="mkt-stat-lbl">Taxa Resposta</span><span class="mkt-stat-val">36,3%</span></div>
+          <button class="btn btn-green" style="width:100%;margin-top:14px;justify-content:center" onclick="showToast('Retomando campanha...')">Retomar Campanha</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Portais Imobiliários</div>
+          <span class="card-action" onclick="showToast('Gerenciar portais...')">Gerenciar</span>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            <div style="text-align:center;padding:20px 16px;border:1px solid var(--border);border-radius:10px">
+              <div style="font-size:28px;margin-bottom:8px">🏠</div>
+              <div style="font-weight:700;margin-bottom:3px">ZAP Imóveis</div>
+              <div style="font-size:11px;color:var(--sub);margin-bottom:10px">12 imóveis ativos</div>
+              <span class="mkt-status" style="background:var(--green-lt);color:var(--green-dk)">● Conectado</span>
+            </div>
+            <div style="text-align:center;padding:20px 16px;border:1px solid var(--border);border-radius:10px">
+              <div style="font-size:28px;margin-bottom:8px">🔑</div>
+              <div style="font-weight:700;margin-bottom:3px">Viva Real</div>
+              <div style="font-size:11px;color:var(--sub);margin-bottom:10px">9 imóveis ativos</div>
+              <span class="mkt-status" style="background:var(--green-lt);color:var(--green-dk)">● Conectado</span>
+            </div>
+            <div style="text-align:center;padding:20px 16px;border:1px solid var(--border);border-radius:10px">
+              <div style="font-size:28px;margin-bottom:8px">📋</div>
+              <div style="font-weight:700;margin-bottom:3px">OLX</div>
+              <div style="font-size:11px;color:var(--sub);margin-bottom:10px">6 imóveis ativos</div>
+              <span class="mkt-status" style="background:var(--amber-lt);color:#92400E">⚠ Renovar plano</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ CONFIGURAÇÕES ═══ -->
+    <section id="configuracoes" class="section">
+      <div class="cfg-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Perfil</div><span class="card-action" onclick="showToast('✅ Perfil salvo!')">Salvar</span></div>
+          <div class="card-body">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:22px">
+              <div class="cfg-avatar"><img src="assets/corretor.jpg" alt="Rafael Souza" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+              <div>
+                <button class="btn btn-outline" style="font-size:12px;padding:7px 14px" onclick="showToast('Selecionar foto...')">📸 Alterar foto</button>
+                <div style="font-size:11px;color:var(--sub);margin-top:6px">JPG ou PNG · Máx. 2MB</div>
+              </div>
+            </div>
+            <div class="f-row">
+              <div class="f-group"><label class="f-label">Nome</label><input class="f-input" value="Rafael Souza"></div>
+              <div class="f-group"><label class="f-label">CRECI</label><input class="f-input" value="SP-123456-F"></div>
+            </div>
+            <div class="f-group"><label class="f-label">E-mail</label><input class="f-input" value="rafael.souza@imobicasa.com"></div>
+            <div class="f-row">
+              <div class="f-group"><label class="f-label">WhatsApp</label><input class="f-input" value="(11) 9 8765-4321"></div>
+              <div class="f-group"><label class="f-label">Cargo</label><input class="f-input" value="Corretor Sênior"></div>
+            </div>
+            <div class="f-group"><label class="f-label">Imobiliária / CNPJ</label><input class="f-input" value="ImagiCasa Imóveis — 00.000.000/0001-00"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="card-header"><div class="card-title">Notificações</div></div>
+            <div class="card-body">
+              <div class="toggle-row">
+                <div class="toggle-info"><h4>Novos leads</h4><p>Alerta quando chegar lead novo</p></div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info"><h4>Visitas agendadas</h4><p>Lembrete 1h antes da visita</p></div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info"><h4>Propostas respondidas</h4><p>Notificar quando cliente responder</p></div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info"><h4>Relatório semanal</h4><p>Resumo de desempenho toda segunda</p></div>
+                <div class="toggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info"><h4>Novidades da plataforma</h4><p>Updates e dicas do ImobiCRM</p></div>
+                <div class="toggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Integrações</div><span class="card-action" onclick="showToast('Nova integração')">+ Adicionar</span></div>
+            <div class="card-body">
+              <div class="int-card">
+                <div class="int-logo" style="background:#DCFCE7">💬</div>
+                <div class="int-info"><div class="int-name">WhatsApp Business</div><div class="int-status-txt">Conectado · (11) 9 8765-4321</div></div>
+                <span class="mkt-status" style="background:var(--green-lt);color:var(--green-dk)">Ativo</span>
+              </div>
+              <div class="int-card">
+                <div class="int-logo" style="background:#EFF6FF">🏠</div>
+                <div class="int-info"><div class="int-name">ZAP Imóveis</div><div class="int-status-txt">12 imóveis sincronizados</div></div>
+                <span class="mkt-status" style="background:var(--green-lt);color:var(--green-dk)">Ativo</span>
+              </div>
+              <div class="int-card">
+                <div class="int-logo" style="background:#FFFBEB">📊</div>
+                <div class="int-info"><div class="int-name">Google Analytics</div><div class="int-status-txt">Não conectado</div></div>
+                <button class="vis-act" onclick="showToast('Conectando Analytics...')">Conectar</button>
+              </div>
+              <div class="int-card">
+                <div class="int-logo" style="background:var(--red-lt)">📧</div>
+                <div class="int-info"><div class="int-name">Mailchimp</div><div class="int-status-txt">Não conectado</div></div>
+                <button class="vis-act" onclick="showToast('Conectando Mailchimp...')">Conectar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ DETALHE ═══ -->
+    <section id="detalhe" class="section">
+      <div class="det-back" onclick="goTo('imoveis',document.querySelectorAll('.sb-item')[2])">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Voltar para Imóveis
+      </div>
+
+      <div class="det-layout">
+        <!-- Coluna esquerda -->
+        <div>
+          <div class="det-gallery">
+            <div class="det-main-img">
+              <img src="assets/apartamento1.jpg" alt="Residencial Bosque Nobre — fachada">
+            </div>
+            <div class="det-thumbs">
+              <div class="det-thumb"><img src="assets/apartamento2.jpg" alt="Sala de estar"></div>
+              <div class="det-thumb"><img src="assets/casa1.jpg" alt="Varanda"></div>
+              <div class="det-thumb" style="position:relative" onclick="showToast('Ver galeria completa')">
+                <img src="assets/apartamento3.jpg" alt="Área comum">
+                <div class="det-thumb-more">+6 fotos</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px">
+            <div class="card-body">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                    <span class="im-badge lst-disp" style="position:static;display:inline-block">Disponível</span>
+                    <span style="font-size:11px;color:var(--sub);background:var(--bg);padding:2px 8px;border-radius:20px;font-weight:600">Cód. BN-0412</span>
+                  </div>
+                  <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px">Residencial Bosque Nobre</div>
+                  <div style="font-size:12px;color:var(--sub)">📍 Av. das Flores, 412 — Jardim Europa, São Paulo — SP</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="det-price">R$ 650.000</div>
+                  <div class="det-cond">+ R$ 680/mês de condomínio</div>
+                </div>
+              </div>
+
+              <div class="det-specs-grid">
+                <div class="det-spec-box"><div class="det-spec-val">🛏 3</div><div class="det-spec-lbl">Quartos</div></div>
+                <div class="det-spec-box"><div class="det-spec-val">🛁 2</div><div class="det-spec-lbl">Banheiros</div></div>
+                <div class="det-spec-box"><div class="det-spec-val">🚗 2</div><div class="det-spec-lbl">Vagas</div></div>
+                <div class="det-spec-box"><div class="det-spec-val">98m²</div><div class="det-spec-lbl">Área Privativa</div></div>
+                <div class="det-spec-box"><div class="det-spec-val">120m²</div><div class="det-spec-lbl">Área Total</div></div>
+                <div class="det-spec-box"><div class="det-spec-val">14°</div><div class="det-spec-lbl">Andar</div></div>
+              </div>
+
+              <div class="det-tab-row">
+                <div class="det-tab active" onclick="detTab(this,'desc')">Descrição</div>
+                <div class="det-tab" onclick="detTab(this,'chars')">Características</div>
+                <div class="det-tab" onclick="detTab(this,'docs')">Documentação</div>
+              </div>
+
+              <div id="det-desc" style="font-size:13px;color:var(--sub);line-height:1.75">
+                Apartamento de alto padrão no coração do Jardim Europa, com acabamento impecável e localização privilegiada. O imóvel conta com sala ampla de dois ambientes, cozinha planejada integrada, varanda gourmet e suíte com closet. O condomínio oferece piscina, academia, salão de festas, playground e segurança 24h. Próximo ao Parque Estadual, escolas renomadas e centros comerciais. Imóvel em ótimo estado de conservação, pronto para morar.
+              </div>
+              <div id="det-chars" style="display:none">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 20px">
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Varanda gourmet</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Piscina no condomínio</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Cozinha planejada</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Academia</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Closet na suíte</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Salão de festas</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Portaria 24h</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Playground</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> 2 vagas cobertas</div>
+                  <div style="font-size:12px;color:var(--sub);padding:4px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--green)">✓</span> Elevadores</div>
+                </div>
+              </div>
+              <div id="det-docs" style="display:none">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:13px">
+                    <span>📄 Matrícula do imóvel</span><button class="vis-act" onclick="showToast('Baixando...')">Baixar</button>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:13px">
+                    <span>📄 IPTU 2026</span><button class="vis-act" onclick="showToast('Baixando...')">Baixar</button>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:13px">
+                    <span>📄 Memorial descritivo</span><button class="vis-act" onclick="showToast('Baixando...')">Baixar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mapa placeholder -->
+          <div class="det-map" onclick="showToast('Abrindo no Google Maps...')">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#388E3C" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <div style="font-weight:700;color:#2E7D32;font-size:14px">Jardim Europa, São Paulo — SP</div>
+            <div style="font-size:11px;color:#558B2F">Clique para abrir no Google Maps</div>
+          </div>
+        </div>
+
+        <!-- Coluna direita -->
+        <div style="position:sticky;top:80px;display:flex;flex-direction:column;gap:18px">
+          <!-- Ações -->
+          <div class="card">
+            <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+              <button class="btn btn-green" style="width:100%;justify-content:center;padding:13px;font-size:14px" onclick="showToast('Agendando visita...')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Agendar Visita
+              </button>
+              <button class="btn btn-outline" style="width:100%;justify-content:center;padding:12px" onclick="showToast('Iniciando proposta...')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Fazer Proposta
+              </button>
+              <button class="btn btn-outline" style="width:100%;justify-content:center;padding:12px" onclick="showToast('Link copiado!')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                Compartilhar
+              </button>
+            </div>
+          </div>
+
+          <!-- Corretor -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">Corretor Responsável</div></div>
+            <div class="card-body">
+              <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+                <div class="det-agent-av"><img src="assets/corretor.jpg" alt="Rafael Souza" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+                <div>
+                  <div class="det-agent-name">Rafael Souza</div>
+                  <div class="det-agent-role">Corretor Sênior · CRECI SP-123456-F</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-outline" style="flex:1;justify-content:center;font-size:12px;padding:8px" onclick="showToast('Ligando para Rafael...')">📞 Ligar</button>
+                <button class="btn btn-outline" style="flex:1;justify-content:center;font-size:12px;padding:8px" onclick="showToast('Abrindo WhatsApp...')">💬 WhatsApp</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Histórico rápido -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">Interesse Registrado</div></div>
+            <div style="padding:0 20px 16px">
+              <div class="task-item" style="padding:10px 0">
+                <div class="task-icon" style="background:var(--blue-lt)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                <div class="task-info"><div class="task-name">Ana Mello — Visita Agendada</div><div class="task-time">18/08/2026 às 10h</div></div>
+              </div>
+              <div class="task-item" style="padding:10px 0">
+                <div class="task-icon" style="background:var(--green-lt)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.1 13.1"/></svg></div>
+                <div class="task-info"><div class="task-name">Follow-up com Rafael</div><div class="task-time">17/08/2026 às 09h</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Similares -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">Similares</div></div>
+            <div class="card-body" style="padding-top:4px">
+              <div class="det-similar">
+                <div class="det-sim-card" onclick="showToast('Studio Bela Vista')">
+                  <div class="det-sim-img"><img src="assets/apartamento2.jpg" alt="Studio"></div>
+                  <div class="det-sim-body">
+                    <div class="det-sim-name">Studio Bela Vista</div>
+                    <div style="font-size:10px;color:var(--sub);margin:2px 0">42m² · 1 quarto</div>
+                    <div class="det-sim-price">R$ 298k</div>
+                  </div>
+                </div>
+                <div class="det-sim-card" onclick="showToast('Edifício Panorama')">
+                  <div class="det-sim-img"><img src="assets/apartamento3.jpg" alt="Panorama"></div>
+                  <div class="det-sim-body">
+                    <div class="det-sim-name">Edif. Panorama</div>
+                    <div style="font-size:10px;color:var(--sub);margin:2px 0">68m² · 2 quartos</div>
+                    <div class="det-sim-price">R$ 390k</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div><!-- /main -->
+
+<!-- Modal -->
+<div class="modal-ov" id="modal">
+  <div class="modal">
+    <div class="modal-x" onclick="closeModal()">✕</div>
+    <h2>Novo Lead</h2>
+    <div class="modal-sub">Preencha as informações do novo contato</div>
+    <div class="f-row">
+      <div class="f-group"><label class="f-label">Nome *</label><input class="f-input" type="text" placeholder="Nome completo"></div>
+      <div class="f-group"><label class="f-label">Telefone *</label><input class="f-input" type="text" placeholder="(11) 9 0000-0000"></div>
+    </div>
+    <div class="f-group"><label class="f-label">E-mail</label><input class="f-input" type="email" placeholder="email@exemplo.com"></div>
+    <div class="f-row">
+      <div class="f-group"><label class="f-label">Interesse</label><select class="f-input"><option>Apartamento</option><option>Casa</option><option>Terreno</option><option>Comercial</option><option>Studio</option></select></div>
+      <div class="f-group"><label class="f-label">Budget (R$)</label><input class="f-input" type="text" placeholder="Ex: 500.000"></div>
+    </div>
+    <div class="f-row">
+      <div class="f-group"><label class="f-label">Origem</label><select class="f-input"><option>Site</option><option>Portal</option><option>Indicação</option><option>Meta Ads</option><option>WhatsApp</option></select></div>
+      <div class="f-group"><label class="f-label">Corretor</label><select class="f-input"><option>Rafael Souza</option><option>Mariana Lima</option><option>Fábio Costa</option></select></div>
+    </div>
+    <div class="f-group"><label class="f-label">Observações</label><textarea class="f-input" rows="3" placeholder="Informações adicionais..."></textarea></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-green" style="flex:2" onclick="saveModal()">Cadastrar Lead</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // Navigation
+  const titles = {
+    dashboard:    ['Bom dia, Rafael! 👋', 'Vamos fechar mais negócios hoje.'],
+    pipeline:     ['Pipeline de Leads', 'Gerencie seu funil de vendas'],
+    imoveis:      ['Imóveis', 'Portfólio de propriedades disponíveis'],
+    agenda:       ['Agenda & Visitas', 'Organize suas visitas e follow-ups'],
+    contatos:     ['Contatos', 'Gerencie seus clientes e leads'],
+    relatorios:   ['Relatórios', 'Análise de desempenho e métricas'],
+    marketing:    ['Marketing', 'Campanhas e portais imobiliários'],
+    configuracoes:['Configurações', 'Perfil, notificações e integrações'],
+    detalhe:      ['Residencial Bosque Nobre', 'Apartamento · 98m² · Jardim Europa'],
+  };
+  function goTo(id, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (el) el.classList.add('active');
+    const t = titles[id] || [id, ''];
+    document.querySelector('.topbar-greet h1').textContent = t[0];
+    document.querySelector('.topbar-greet p').textContent = t[1];
+    window.scrollTo(0,0);
+  }
+
+  function verDetalhe() {
+    goTo('detalhe', document.querySelectorAll('.sb-item')[2]);
+  }
+
+  function pillFilter(el) {
+    el.closest('.filter-pills').querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function detTab(el, key) {
+    el.closest('.det-tab-row').querySelectorAll('.det-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    ['desc','chars','docs'].forEach(k => {
+      const d = document.getElementById('det-'+k);
+      if (d) d.style.display = (k === key) ? '' : 'none';
+    });
+  }
+
+  // Modal
+  function openModal() { document.getElementById('modal').classList.add('open'); }
+  function closeModal() { document.getElementById('modal').classList.remove('open'); }
+  function saveModal() { closeModal(); showToast('✅ Lead cadastrado com sucesso!'); }
+  document.getElementById('modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+  // Toast
+  let tt;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(tt);
+    tt = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  // Filter imóveis
+  function filterIm(status, el) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('#im-grid .im-card').forEach(c => {
+      c.style.display = (status === 'todos' || c.dataset.status === status) ? '' : 'none';
+    });
+  }
+
+  // Drag-scroll nas listagens
+  document.querySelectorAll('.listings-scroll').forEach(el => {
+    let isDragging = false, startX, scrollLeft;
+    el.addEventListener('mousedown', e => {
+      isDragging = true;
+      el.style.cursor = 'grabbing';
+      startX = e.pageX - el.offsetLeft;
+      scrollLeft = el.scrollLeft;
+    });
+    document.addEventListener('mouseup', () => { isDragging = false; el.style.cursor = 'grab'; });
+    el.addEventListener('mouseleave', () => { isDragging = false; el.style.cursor = 'grab'; });
+    el.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const x = e.pageX - el.offsetLeft;
+      el.scrollLeft = scrollLeft - (x - startX) * 1.2;
+    });
+    el.style.cursor = 'grab';
+    el.style.userSelect = 'none';
+  });
+
+  // Week day
+  document.querySelectorAll('.wday').forEach(w => w.addEventListener('click', function() {
+    document.querySelectorAll('.wday').forEach(x => x.classList.remove('active'));
+    this.classList.add('active');
+  }));
+
+  // Charts — Sales Area
+  const sc = document.getElementById('salesChart').getContext('2d');
+  const grad = sc.createLinearGradient(0, 0, 0, 180);
+  grad.addColorStop(0, 'rgba(34,197,94,.18)');
+  grad.addColorStop(1, 'rgba(34,197,94,0)');
+  new Chart(sc, {
+    type: 'line',
+    data: {
+      labels: ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'],
+      datasets: [{
+        label: 'VGV',
+        data: [180, 220, 195, 310, 270, 380, 340, 420, null, null, null, null],
+        borderColor: '#22C55E',
+        borderWidth: 2.5,
+        fill: true,
+        backgroundColor: grad,
+        tension: 0.4,
+        pointRadius: 4,
+        pointBackgroundColor: '#22C55E',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        spanGaps: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#94A3B8', font: { size: 10 } } },
+        y: {
+          min: 100,
+          grid: { color: '#F1F5F9', drawBorder: false },
+          border: { display: false },
+          ticks: {
+            color: '#94A3B8', font: { size: 10 },
+            callback: v => 'R$ ' + v + 'k'
+          }
+        }
+      }
+    }
+  });
+
+  // Donut
+  const dc = document.getElementById('typesChart').getContext('2d');
+  new Chart(dc, {
+    type: 'doughnut',
+    data: {
+      labels: ['Apartamento','Casa','Terreno','Comercial'],
+      datasets: [{
+        data: [48, 32, 15, 5],
+        backgroundColor: ['#3B82F6','#22C55E','#F59E0B','#E2E8F0'],
+        borderWidth: 0,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '70%',
+      plugins: { legend: { display: false } },
+    }
+  });
+
+  // Relatórios — Bar chart
+  const rb = document.getElementById('relBarChart');
+  if (rb) {
+    new Chart(rb.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago'],
+        datasets: [{
+          label: 'VGV (R$ mil)',
+          data: [180, 220, 195, 310, 270, 380, 340, 420],
+          backgroundColor: ctx => {
+            const v = ctx.raw;
+            return v === Math.max(...[180,220,195,310,270,380,340,420]) ? '#22C55E' : '#DCFCE7';
+          },
+          borderRadius: 7,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: {
+          callbacks: { label: ctx => 'R$ ' + ctx.raw + 'k' }
+        }},
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#94A3B8', font: { size: 10 } } },
+          y: {
+            grid: { color: '#F1F5F9' },
+            border: { display: false },
+            ticks: { color: '#94A3B8', font: { size: 10 }, callback: v => 'R$'+v+'k' }
+          }
+        }
+      }
+    });
+  }
+</script>
+</body>
+</html>
